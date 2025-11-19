@@ -3,12 +3,11 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Slaid: Memahami Plot Cerita (Versi Interaktif + AI)</title>
+  <title>Slaid: Memahami Plot Cerita (Versi Interaktif + GSheets)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com"/>
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet" />
-  <!-- FontAwesome for Icons -->
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
   <style>
     body { box-sizing: border-box; }
@@ -24,28 +23,25 @@
     .btn-ghost { background: rgba(0,0,0,.06); color: #0b0f19; }
     .btn-danger { background: #fee2e2; color: #991b1b; }
     .btn-danger:hover { background: #fecaca; }
+    .btn-success { background: #22c55e; color: #fff; }
+    .btn-success:hover { background: #16a34a; }
     .btn-ai { background: linear-gradient(135deg, #8b5cf6 0%, #d946ef 100%); color: white; border: none; }
     .btn-ai:hover { filter: brightness(1.1); transform: translateY(-1px); }
 
-    /* Lesson Badge */
     .lesson-badge {
       width: 56px; height: 56px; border-radius: 50%;
       background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
       display: flex; align-items: center; justify-content: center;
       color: white; font-size: 1.5rem;
     }
-
-    /* Sticky Objectives Bar */
     .obj-strip { position: sticky; top: 0; z-index: 30; backdrop-filter: saturate(1.2); background: rgba(255,255,255,0.9); border-bottom: 1px solid #e5e7eb; }
-
-    /* Text Areas */
+    
     textarea.answer {
       width: 100%; min-height: 100px; border-radius: 14px; border: 1px solid #e2e8f0;
       padding: .9rem 1rem; outline: none; font-family: inherit; transition: border-color 0.2s;
     }
     textarea.answer:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,.18); }
 
-    /* Drag & Drop Styles */
     .draggable {
       cursor: grab; user-select: none; background: white; border: 2px solid #3b82f6; color: #2563eb;
       padding: 0.5rem 1rem; border-radius: 999px; font-weight: bold; box-shadow: 0 2px 5px rgba(0,0,0,0.1);
@@ -61,7 +57,6 @@
     .drop-zone.drag-over { background: #eff6ff; border-color: #3b82f6; transform: scale(1.02); }
     .drop-zone.correct { border-style: solid; border-color: #22c55e; background: #f0fdf4; }
 
-    /* Quiz Styles */
     .quiz-opt {
         width: 100%; text-align: left; padding: 1rem; margin-bottom: 0.5rem;
         border: 2px solid #e2e8f0; border-radius: 12px; font-weight: 600; transition: all 0.2s;
@@ -70,7 +65,6 @@
     .quiz-opt.correct { background: #dcfce7; border-color: #22c55e; color: #14532d; }
     .quiz-opt.wrong { background: #fee2e2; border-color: #ef4444; color: #7f1d1d; }
 
-    /* Vocab Helper */
     .vocab-helper { position: fixed; bottom: 20px; right: 20px; z-index: 1000; }
     .vocab-button {
       width: 60px; height: 60px; border-radius: 50%; background: #f97316; color: white; border: none;
@@ -84,32 +78,19 @@
       pointer-events: none; transition: all 0.3s ease; display: flex; flex-direction: column; overflow: hidden;
     }
     .vocab-panel.show { transform: translateY(0); opacity: 1; pointer-events: all; }
-    
-    /* Utility */
     .hidden { display: none !important; }
     
-    /* Custom Scrollbar for text panels */
     .custom-scroll::-webkit-scrollbar { width: 6px; }
     .custom-scroll::-webkit-scrollbar-track { background: #f1f1f1; }
     .custom-scroll::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 3px; }
     .custom-scroll::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
     
-    /* Loading Animation */
-    .thinking-dots::after {
-      content: ' .';
-      animation: dots 1s steps(5, end) infinite;
-    }
-    @keyframes dots {
-      0%, 20% { color: rgba(0,0,0,0); text-shadow: .25em 0 0 rgba(0,0,0,0), .5em 0 0 rgba(0,0,0,0);}
-      40% { color: white; text-shadow: .25em 0 0 rgba(0,0,0,0), .5em 0 0 rgba(0,0,0,0);}
-      60% { text-shadow: .25em 0 0 white, .5em 0 0 rgba(0,0,0,0);}
-      80%, 100% { text-shadow: .25em 0 0 white, .5em 0 0 white;}
-    }
+    .thinking-dots::after { content: ' .'; animation: dots 1s steps(5, end) infinite; }
+    @keyframes dots { 0%, 20% { color: rgba(0,0,0,0); text-shadow: .25em 0 0 rgba(0,0,0,0), .5em 0 0 rgba(0,0,0,0);} 40% { color: white; text-shadow: .25em 0 0 rgba(0,0,0,0), .5em 0 0 rgba(0,0,0,0);} 60% { text-shadow: .25em 0 0 white, .5em 0 0 rgba(0,0,0,0);} 80%, 100% { text-shadow: .25em 0 0 white, .5em 0 0 white;} }
   </style>
 </head>
 <body class="bg-gray-50 flex flex-col h-screen overflow-hidden">
 
-  <!-- Top Bar -->
   <div class="obj-strip flex-none">
     <div class="mx-auto px-6 py-3 max-w-[1200px] flex items-center justify-between">
       <div class="flex items-center gap-3">
@@ -130,14 +111,12 @@
     </div>
   </div>
 
-  <!-- Main Stage -->
   <main class="flex-1 overflow-y-auto relative" id="mainScroll">
     <div class="mx-auto px-6 py-8 pb-32 max-w-[1200px]">
       <section id="stage" class="transition-opacity duration-300"></section>
     </div>
   </main>
 
-  <!-- Bottom Navigation -->
   <div class="bg-white border-t border-gray-200 p-4 flex-none z-20">
     <div class="mx-auto max-w-[1200px] flex items-center justify-between gap-4">
         <div class="flex gap-2" id="dots"></div>
@@ -148,7 +127,6 @@
     </div>
   </div>
 
-  <!-- Vocab Helper -->
   <div class="vocab-helper">
     <div id="vocabPanel" class="vocab-panel">
       <div class="flex bg-gray-100 text-xs font-bold text-gray-500">
@@ -163,7 +141,11 @@
   </div>
 
   <script>
-    const apiKey = ""; // API Key akan diisi oleh sistem secara automatik
+    // --- KONFIGURASI ---
+    const apiKey = "AIzaSyCYt6im0314c9BY78yGR43hWWXhylnTUos"; // Gemini API Key
+    
+    // PENTING: URL Google Apps Script anda
+    const GOOGLE_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbyb1t8KIlhMKsCJJWvd2U7K5xpTTA64Q-zGyCTtYN1mPaz3VRFgJWSoe59ArucUm5IZmA/exec"; 
 
     /* --- DATA & STATE --- */
     let state = {
@@ -175,11 +157,14 @@
     
     const saved = localStorage.getItem('plot_lesson_data');
     if(saved) {
-        try { state = { ...state, ...JSON.parse(saved) }; } catch(e) { console.error('Error loading save'); }
+        try { 
+            state = { ...state, ...JSON.parse(saved) }; 
+            state.slideIdx = 0; // Reset ke mula
+        } catch(e) { console.error('Error loading save'); }
     }
 
     const slides = [
-      // 0: Intro + Do Now
+      // 0: Intro
       {
         type: 'title',
         title: 'Memahami Plot Cerita',
@@ -190,7 +175,7 @@
           imageSrc: 'Thanos_really_snapped_his_fing.png'
         }
       },
-      // 1: Definisi
+      // 1: Quiz
       {
         type: 'content_quiz',
         title: 'Apa itu Plot?',
@@ -201,7 +186,7 @@
           ans: 2
         }
       },
-      // 2: Drag & Drop
+      // 2: Drag Drop
       {
         type: 'drag_drop',
         title: 'Bina Piramid Plot',
@@ -218,10 +203,10 @@
       {
         type: 'video',
         title: 'Contoh Plot dalam Video',
-        videoSrc: 'video_plot.mp4',
+        videoId: 'iVrQqWIs6ZE', // YouTube ID
         desc: 'Tonton dan cuba kenal pasti bila konflik bermula.'
       },
-      // 4: SLIDE 5 (Analisis TrueMove H)
+      // 4: Case Study
       {
         type: 'case_study',
         title: 'Plot Iklan “Giving” – TrueMove H',
@@ -233,7 +218,7 @@
             { title: '5. Peleraian', text: 'Ayahnya sedar. Iklan menutup dengan mesej: “Giving is the best communication.” Kebaikan kembali dalam bentuk yang lebih besar.' }
         ]
       },
-      // 5: SLIDE 6 (Cabaran Plot: What If) + AI Features
+      // 5: Creative Writing (What If) - 2 Kolum
       {
         type: 'creative_writing',
         title: 'Cabaran: Cipta Plot Anda',
@@ -247,7 +232,7 @@
             { id: 'cw_peleraian', label: '5. Peleraian', placeholder: 'Bagaimana anda keluar? Adakah hubungan dengan guru itu berubah?' }
         ]
       },
-      // 6: Summary
+      // 6: Summary & Submit
       {
         type: 'summary',
         title: 'Rumusan & Hantar'
@@ -295,36 +280,26 @@
     /* --- KEYBOARD NAVIGATION --- */
     window.addEventListener('keydown', (e) => {
       if(['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
-
-      if(e.key === 'ArrowLeft') {
-        changeSlide(-1);
-      } else if(e.key === 'ArrowRight') {
-        changeSlide(1);
-      } else if(e.key.toLowerCase() === 'f') {
-        toggleFullScreen();
-      }
+      if(e.key === 'ArrowLeft') changeSlide(-1);
+      else if(e.key === 'ArrowRight') changeSlide(1);
+      else if(e.key.toLowerCase() === 'f') toggleFullScreen();
     });
 
     function toggleFullScreen() {
       if (!document.fullscreenElement) {
-        document.documentElement.requestFullscreen().catch(err => {
-          console.log(`Error attempting to enable full-screen mode: ${err.message}`);
-        });
+        document.documentElement.requestFullscreen().catch(err => console.log(err));
       } else {
-        if (document.exitFullscreen) {
-          document.exitFullscreen();
-        }
+        if (document.exitFullscreen) document.exitFullscreen();
       }
     }
 
-    /* --- AI GENERATION FUNCTIONS (GEMINI) --- */
+    /* --- AI & SUBMISSION FUNCTIONS --- */
+    
     async function askGemini(label, inputId) {
         const btn = document.getElementById(`btn-ai-${inputId}`);
         const textArea = document.querySelector(`textarea[oninput*="${inputId}"]`);
-        
         if (!btn || !textArea) return;
         
-        // UI Loading State
         const originalText = btn.innerHTML;
         btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span class="thinking-dots">Fikir</span>';
         btn.disabled = true;
@@ -346,14 +321,8 @@
             const data = await response.json();
             const aiText = data.candidates?.[0]?.content?.parts?.[0]?.text || "Maaf, AI tidak dapat menjana idea sekarang.";
             
-            // Append or Replace text
-            if (textArea.value.trim() === "") {
-                textArea.value = aiText.trim();
-            } else {
-                textArea.value += "\n\n" + aiText.trim();
-            }
-            
-            // Trigger save
+            if (textArea.value.trim() === "") textArea.value = aiText.trim();
+            else textArea.value += "\n\n" + aiText.trim();
             saveAnswer(inputId, textArea.value);
             
         } catch (error) {
@@ -363,6 +332,52 @@
             btn.innerHTML = originalText;
             btn.disabled = false;
         }
+    }
+
+    function submitToGoogleSheet() {
+        if (!GOOGLE_SCRIPT_URL || GOOGLE_SCRIPT_URL.includes("GANTIKAN")) {
+            alert("Ralat: URL Google Script belum dipasang. Sila rujuk panduan.");
+            return;
+        }
+        if (!state.name) {
+            alert("Sila masukkan nama anda di Slaid 1 sebelum menghantar.");
+            changeSlide(-state.slideIdx); // Go to slide 1
+            return;
+        }
+
+        const btn = document.getElementById('btnSubmitSheet');
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Menghantar...';
+        btn.disabled = true;
+
+        // Data to send
+        const payload = {
+            nama: state.name,
+            jawapan: state.answers,
+            skor: state.dragScore || 0
+        };
+
+        // Use no-cors mode for simple submission (note: you won't get a readable response, but it works)
+        fetch(GOOGLE_SCRIPT_URL, {
+            method: 'POST',
+            mode: 'no-cors', 
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(payload)
+        })
+        .then(() => {
+            alert(`✅ Berjaya! Terima kasih ${state.name}, jawapan anda telah dihantar kepada Cikgu.`);
+            btn.innerHTML = '<i class="fas fa-check"></i> Telah Dihantar';
+            btn.classList.remove('btn-primary');
+            btn.classList.add('btn-success');
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            alert("❌ Ralat semasa menghantar. Sila cuba lagi.");
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+        });
     }
 
     /* --- RENDERERS --- */
@@ -392,10 +407,7 @@
             } else if(s.doNow.imageSrc) {
                 mediaContent = `
                 <div class="w-full bg-white rounded-xl border border-indigo-200 overflow-hidden flex items-center justify-center min-h-[200px]">
-                     <img src="${s.doNow.imageSrc}" 
-                         alt="Do Now Image" 
-                         class="w-full h-auto object-contain max-h-[300px]"
-                         onerror="this.onerror=null; this.src='https://placehold.co/600x300?text=Thanos_really_snapped_his_fing.png';">
+                     <img src="${s.doNow.imageSrc}" class="w-full h-auto object-contain max-h-[300px]" onerror="this.onerror=null; this.src='https://placehold.co/600x300?text=Thanos_really_snapped_his_fing.png';">
                 </div>`;
             }
 
@@ -496,43 +508,36 @@
         }
         else if(s.type === 'creative_writing') {
             html = `
-            <div class="max-w-4xl mx-auto h-full flex flex-col gap-8 pb-12">
-                <div class="w-full flex flex-col gap-4">
-                    <div class="text-center">
+            <div class="max-w-6xl mx-auto h-full flex flex-col lg:flex-row gap-8">
+                <div class="lg:w-1/3 flex flex-col gap-4">
+                    <div>
                         <h2 class="title mb-2 text-3xl">${s.title}</h2>
-                    </div>
-                    <div class="bg-purple-600 text-white p-6 rounded-2xl shadow-lg relative overflow-hidden">
-                        <div class="absolute top-0 right-0 opacity-10 transform translate-x-4 -translate-y-4">
-                            <i class="fas fa-elevator text-9xl"></i>
+                        <div class="bg-purple-600 text-white p-6 rounded-2xl shadow-lg relative overflow-hidden">
+                            <div class="absolute top-0 right-0 opacity-10 transform translate-x-4 -translate-y-4">
+                                <i class="fas fa-elevator text-9xl"></i>
+                            </div>
+                            <h3 class="font-bold text-xl mb-3 border-b border-purple-400 pb-2"><i class="fas fa-bolt mr-2"></i>${s.scenarioTitle}</h3>
+                            <p class="text-purple-100 leading-relaxed text-lg">${s.scenarioDesc}</p>
                         </div>
-                        <h3 class="font-bold text-xl mb-3 border-b border-purple-400 pb-2">
-                            <i class="fas fa-bolt mr-2"></i>${s.scenarioTitle}
-                        </h3>
-                        <p class="text-purple-100 leading-relaxed text-lg">
-                            ${s.scenarioDesc}
-                        </p>
                     </div>
                     <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded-r-xl text-sm text-yellow-800">
-                        <strong>Misi:</strong> Lengkapkan 5 kotak di bawah. Guna butang <strong>✨ Idea AI</strong> jika buntu!
+                        <strong>Misi:</strong> Lengkapkan 5 kotak di sebelah kanan. Tekan butang <strong>✨ Idea AI</strong> jika perlukan inspirasi!
                     </div>
                 </div>
-
-                <div class="w-full bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
-                    <div class="space-y-8">
+                <div class="lg:w-2/3 bg-white border border-gray-200 rounded-2xl p-6 shadow-sm overflow-y-auto custom-scroll h-[500px]">
+                    <div class="space-y-6">
                         ${s.inputs.map((inp, i) => `
                             <div class="relative group">
-                                <div class="flex justify-between items-center mb-3">
-                                    <label class="block text-base font-bold text-gray-700 uppercase flex items-center gap-3">
-                                        <span class="bg-purple-100 text-purple-700 w-8 h-8 rounded-full flex items-center justify-center text-sm font-extrabold border border-purple-200">${i+1}</span>
+                                <div class="flex justify-between items-center mb-2">
+                                    <label class="block text-sm font-bold text-gray-700 uppercase flex items-center gap-2">
+                                        <span class="bg-gray-200 text-gray-600 w-6 h-6 rounded-full flex items-center justify-center text-xs">${i+1}</span>
                                         ${inp.label}
                                     </label>
-                                    <button id="btn-ai-${inp.id}" onclick="askGemini('${inp.label}', '${inp.id}')" 
-                                        class="btn-ai px-3 py-1 rounded-lg text-xs font-bold shadow-sm flex items-center gap-2 transition-all">
+                                    <button id="btn-ai-${inp.id}" onclick="askGemini('${inp.label}', '${inp.id}')" class="btn-ai px-2 py-1 rounded text-xs font-bold shadow-sm flex items-center gap-1">
                                         <span>✨ Idea AI</span>
                                     </button>
                                 </div>
-                                <textarea 
-                                    class="answer w-full bg-gray-50 focus:bg-white border border-gray-300 focus:border-purple-500 rounded-xl p-4 text-base transition-all shadow-sm min-h-[120px] leading-relaxed" 
+                                <textarea class="answer w-full bg-gray-50 focus:bg-white border border-gray-300 focus:border-purple-500 rounded-xl p-4 text-base transition-all shadow-sm min-h-[100px]" 
                                     placeholder="${inp.placeholder}"
                                     oninput="saveAnswer('${inp.id}', this.value)">${state.answers[inp.id] || ''}</textarea>
                             </div>
@@ -552,7 +557,8 @@
                 </div>
                 <div class="flex flex-col sm:flex-row gap-3 justify-center">
                     <button class="btn btn-primary" onclick="window.print()"><i class="fas fa-print mr-2"></i> Cetak PDF</button>
-                    <button class="btn btn-danger" onclick="resetData()"><i class="fas fa-trash-alt mr-2"></i> Padam Semua Data</button>
+                    <button id="btnSubmitSheet" class="btn btn-primary" onclick="submitToGoogleSheet()" style="background: #059669;"><i class="fas fa-paper-plane mr-2"></i> Hantar ke Cikgu</button>
+                    <button class="btn btn-danger" onclick="resetData()"><i class="fas fa-trash-alt mr-2"></i> Padam Semua</button>
                 </div>
             </div>`;
         }
@@ -577,19 +583,6 @@
             feedback.classList.remove('hidden', 'text-green-600');
             feedback.classList.add('text-red-600');
         }
-    }
-
-    function playAudio() {
-        const storyEl = document.getElementById('storyText');
-        if (!storyEl) return;
-        const text = storyEl.innerText;
-        if('speechSynthesis' in window) {
-            const utterance = new SpeechSynthesisUtterance(text);
-            utterance.lang = 'ms-MY'; 
-            utterance.rate = 0.9;
-            speechSynthesis.cancel();
-            speechSynthesis.speak(utterance);
-        } else { alert('Pelayar tidak menyokong audio.'); }
     }
 
     function allowDrop(ev) { ev.preventDefault(); ev.currentTarget.classList.add('drag-over'); }
