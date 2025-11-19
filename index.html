@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Slaid: Memahami Plot Cerita (Versi Interaktif + AI)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;700;800&display=swap" rel="stylesheet" />
+  <!-- FontAwesome for Icons -->
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+  <style>
+    body { box-sizing: border-box; }
+    :root { --base-font: 18px; --content-width: 1200px; }
+    html { font-size: var(--base-font); }
+    body { font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif; background: #ffffff; color: #0b0f19; }
+
+    .title { font-size: clamp(2rem, 2vw + 1.2rem, 3rem); line-height: 1.12; font-weight: 900; }
+    .btn { border-radius: 14px; font-weight: 800; padding: .6rem 1rem; transition: all .2s ease; cursor: pointer; border: none; }
+    .btn:active { transform: scale(0.98); }
+    .btn-primary { background: #3b82f6; color: #fff; }
+    .btn-primary:disabled { background: #cbd5e1; cursor: not-allowed; transform: none; }
+    .btn-ghost { background: rgba(0,0,0,.06); color: #0b0f19; }
+    .btn-danger { background: #fee2e2; color: #991b1b; }
+    .btn-danger:hover { background: #fecaca; }
+    .btn-ai { background: linear-gradient(135deg, #8b5cf6 0%, #d946ef 100%); color: white; border: none; }
+    .btn-ai:hover { filter: brightness(1.1); transform: translateY(-1px); }
+
+    /* Lesson Badge */
+    .lesson-badge {
+      width: 56px; height: 56px; border-radius: 50%;
+      background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
+      display: flex; align-items: center; justify-content: center;
+      color: white; font-size: 1.5rem;
+    }
+
+    /* Sticky Objectives Bar */
+    .obj-strip { position: sticky; top: 0; z-index: 30; backdrop-filter: saturate(1.2); background: rgba(255,255,255,0.9); border-bottom: 1px solid #e5e7eb; }
+
+    /* Text Areas */
+    textarea.answer {
+      width: 100%; min-height: 100px; border-radius: 14px; border: 1px solid #e2e8f0;
+      padding: .9rem 1rem; outline: none; font-family: inherit; transition: border-color 0.2s;
+    }
+    textarea.answer:focus { border-color: #3b82f6; box-shadow: 0 0 0 3px rgba(59,130,246,.18); }
+
+    /* Drag & Drop Styles */
+    .draggable {
+      cursor: grab; user-select: none; background: white; border: 2px solid #3b82f6; color: #2563eb;
+      padding: 0.5rem 1rem; border-radius: 999px; font-weight: bold; box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    .draggable:active { cursor: grabbing; }
+    .draggable.matched { background: #dcfce7; border-color: #22c55e; color: #15803d; cursor: default; pointer-events: none; }
+    
+    .drop-zone {
+      border: 2px dashed #cbd5e1; background: #f8fafc; border-radius: 12px;
+      min-height: 60px; display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s;
+    }
+    .drop-zone.drag-over { background: #eff6ff; border-color: #3b82f6; transform: scale(1.02); }
+    .drop-zone.correct { border-style: solid; border-color: #22c55e; background: #f0fdf4; }
+
+    /* Quiz Styles */
+    .quiz-opt {
+        width: 100%; text-align: left; padding: 1rem; margin-bottom: 0.5rem;
+        border: 2px solid #e2e8f0; border-radius: 12px; font-weight: 600; transition: all 0.2s;
+    }
+    .quiz-opt:hover { background: #f1f5f9; border-color: #cbd5e1; }
+    .quiz-opt.correct { background: #dcfce7; border-color: #22c55e; color: #14532d; }
+    .quiz-opt.wrong { background: #fee2e2; border-color: #ef4444; color: #7f1d1d; }
+
+    /* Vocab Helper */
+    .vocab-helper { position: fixed; bottom: 20px; right: 20px; z-index: 1000; }
+    .vocab-button {
+      width: 60px; height: 60px; border-radius: 50%; background: #f97316; color: white; border: none;
+      font-size: 1.5rem; cursor: pointer; box-shadow: 0 4px 12px rgba(249, 115, 22, 0.3);
+      display: flex; align-items: center; justify-content: center; transition: transform 0.2s;
+    }
+    .vocab-button:hover { transform: scale(1.1); }
+    .vocab-panel {
+      position: absolute; bottom: 80px; right: 0; width: 300px; max-height: 400px; background: white;
+      border-radius: 16px; box-shadow: 0 10px 25px rgba(0,0,0,0.15); transform: translateY(20px); opacity: 0;
+      pointer-events: none; transition: all 0.3s ease; display: flex; flex-direction: column; overflow: hidden;
+    }
+    .vocab-panel.show { transform: translateY(0); opacity: 1; pointer-events: all; }
+    
+    /* Utility */
+    .hidden { display: none !important; }
+    
+    /* Custom Scrollbar for text panels */
+    .custom-scroll::-webkit-scrollbar { width: 6px; }
+    .custom-scroll::-webkit-scrollbar-track { background: #f1f1f1; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: #d1d5db; border-radius: 3px; }
+    .custom-scroll::-webkit-scrollbar-thumb:hover { background: #9ca3af; }
+    
+    /* Loading Animation */
+    .thinking-dots::after {
+      content: ' .';
+      animation: dots 1s steps(5, end) infinite;
+    }
+    @keyframes dots {
+      0%, 20% { color: rgba(0,0,0,0); text-shadow: .25em 0 0 rgba(0,0,0,0), .5em 0 0 rgba(0,0,0,0);}
+      40% { color: white; text-shadow: .25em 0 0 rgba(0,0,0,0), .5em 0 0 rgba(0,0,0,0);}
+      60% { text-shadow: .25em 0 0 white, .5em 0 0 rgba(0,0,0,0);}
+      80%, 100% { text-shadow: .25em 0 0 white, .5em 0 0 white;}
+    }
+  </style>
+</head>
+<body class="bg-gray-50 flex flex-col h-screen overflow-hidden">
+
+  <!-- Top Bar -->
+  <div class="obj-strip flex-none">
+    <div class="mx-auto px-6 py-3 max-w-[1200px] flex items-center justify-between">
+      <div class="flex items-center gap-3">
+          <span class="lesson-badge text-xl">🏔️</span>
+          <div>
+              <div class="font-bold text-sm sm:text-base">Bahasa Melayu: Plot Cerita</div>
+              <div id="saveStatus" class="text-xs text-green-600 font-semibold hidden"><i class="fas fa-check-circle"></i> Disimpan</div>
+          </div>
+      </div>
+      <button class="text-sm font-bold text-blue-600" onclick="document.getElementById('objContent').classList.toggle('hidden')">Objektif ▼</button>
+    </div>
+    <div id="objContent" class="hidden bg-white border-b border-gray-200 pb-4 px-6 max-w-[1200px] mx-auto text-sm">
+       <ul class="list-disc pl-5 space-y-1 mt-2">
+         <li>Mentakrifkan maksud plot.</li>
+         <li>Menyusun 5 elemen plot pada Piramid Freytag.</li>
+         <li>Menganalisis cerita pendek.</li>
+       </ul>
+    </div>
+  </div>
+
+  <!-- Main Stage -->
+  <main class="flex-1 overflow-y-auto relative" id="mainScroll">
+    <div class="mx-auto px-6 py-8 pb-32 max-w-[1200px]">
+      <section id="stage" class="transition-opacity duration-300"></section>
+    </div>
+  </main>
+
+  <!-- Bottom Navigation -->
+  <div class="bg-white border-t border-gray-200 p-4 flex-none z-20">
+    <div class="mx-auto max-w-[1200px] flex items-center justify-between gap-4">
+        <div class="flex gap-2" id="dots"></div>
+        <div class="flex gap-3">
+            <button id="prevBtn" class="btn btn-ghost" onclick="changeSlide(-1)" title="Atau tekan kekunci Kiri">←</button>
+            <button id="nextBtn" class="btn btn-primary" onclick="changeSlide(1)" title="Atau tekan kekunci Kanan">Seterusnya →</button>
+        </div>
+    </div>
+  </div>
+
+  <!-- Vocab Helper -->
+  <div class="vocab-helper">
+    <div id="vocabPanel" class="vocab-panel">
+      <div class="flex bg-gray-100 text-xs font-bold text-gray-500">
+        <button class="flex-1 p-3 hover:bg-white hover:text-orange-500" onclick="renderVocab('istilah')">ISTILAH</button>
+        <button class="flex-1 p-3 hover:bg-white hover:text-orange-500" onclick="renderVocab('kata_kunci')">KATA KUNCI</button>
+      </div>
+      <div id="vocabList" class="p-4 overflow-y-auto flex-1 space-y-2 text-sm"></div>
+    </div>
+    <button class="vocab-button" onclick="toggleVocab()">
+        <i class="fas fa-book-open"></i>
+    </button>
+  </div>
+
+  <script>
+    const apiKey = ""; // API Key akan diisi oleh sistem secara automatik
+
+    /* --- DATA & STATE --- */
+    let state = {
+      slideIdx: 0,
+      name: '',
+      answers: {},
+      dragScore: 0 
+    };
+    
+    const saved = localStorage.getItem('plot_lesson_data');
+    if(saved) {
+        try { state = { ...state, ...JSON.parse(saved) }; } catch(e) { console.error('Error loading save'); }
+    }
+
+    const slides = [
+      // 0: Intro + Do Now
+      {
+        type: 'title',
+        title: 'Memahami Plot Cerita',
+        subtitle: 'Pelajaran Interaktif Bahasa Melayu',
+        doNow: {
+          title: '⏱️ Do Now: Set Induksi (2 Minit)',
+          prompt: 'Fikirkan satu filem atau novel kegemaran anda. Apakah babak atau peristiwa paling cemas (Klimaks) dalam cerita tersebut?',
+          imageSrc: 'Thanos_really_snapped_his_fing.png'
+        }
+      },
+      // 1: Definisi
+      {
+        type: 'content_quiz',
+        title: 'Apa itu Plot?',
+        content: 'Plot ialah susunan peristiwa dalam cerita yang dikaitkan oleh sebab dan akibat. Tanpa plot, tiada cerita, hanya koleksi kejadian rawak.',
+        quiz: {
+          q: 'Manakah antara berikut merupakan definisi plot yang paling tepat?',
+          options: ['Nama watak dalam cerita', 'Tempat kejadian cerita', 'Susunan peristiwa cerita', 'Tajuk sebuah buku'],
+          ans: 2
+        }
+      },
+      // 2: Drag & Drop
+      {
+        type: 'drag_drop',
+        title: 'Bina Piramid Plot',
+        desc: 'Seret label ke kotak yang betul mengikut urutan plot cerita.',
+        items: [
+            { id: 'permulaan', label: 'Permulaan', target: 1 },
+            { id: 'perkembangan', label: 'Perkembangan', target: 2 },
+            { id: 'konflik', label: 'Konflik', target: 3 },
+            { id: 'kemuncak', label: 'Kemuncak', target: 4 },
+            { id: 'peleraian', label: 'Peleraian', target: 5 }
+        ]
+      },
+      // 3: Video
+      {
+        type: 'video',
+        title: 'Contoh Plot dalam Video',
+        videoSrc: 'video_plot.mp4',
+        desc: 'Tonton dan cuba kenal pasti bila konflik bermula.'
+      },
+      // 4: SLIDE 5 (Analisis TrueMove H)
+      {
+        type: 'case_study',
+        title: 'Plot Iklan “Giving” – TrueMove H',
+        points: [
+            { title: '1. Permulaan', text: 'Seorang budak lelaki kecil ditangkap mencuri ubat dari sebuah farmasi. Pemilik kedai marah dan ingin menghukumnya. Seorang lelaki pemilik kedai makanan (kedai sup) melihat kejadian itu, membayar harga ubat tersebut dan memberikannya kepada budak itu.' },
+            { title: '2. Perkembangan', text: 'Budak itu menerima bantuan tanpa berkata apa-apa. Lelaki pemilik kedai makanan terus melakukan kebaikan tanpa mengharapkan balasan. Masa berlalu selama 30 tahun.' },
+            { title: '3. Konflik', text: 'Lelaki itu tiba-tiba rebah dan masuk hospital. Bil rawatan sangat tinggi. Anak perempuannya buntu dan sedih kerana tidak mampu membayar.' },
+            { title: '4. Kemuncak', text: 'Anak perempuan menerima bil baharu yang tertulis: “Paid 30 years ago… with a bowl of soup and kindness.” Doktor yang merawat ayahnya ialah budak yang pernah dibantunya.' },
+            { title: '5. Peleraian', text: 'Ayahnya sedar. Iklan menutup dengan mesej: “Giving is the best communication.” Kebaikan kembali dalam bentuk yang lebih besar.' }
+        ]
+      },
+      // 5: SLIDE 6 (Cabaran Plot: What If) + AI Features
+      {
+        type: 'creative_writing',
+        title: 'Cabaran: Cipta Plot Anda',
+        scenarioTitle: 'Situasi: "Terperangkap!"',
+        scenarioDesc: 'Anda lewat ke sekolah dan tergesa-gesa masuk ke dalam lif. Malang tidak berbau, guru disiplin paling garang juga masuk. Tiba-tiba, lif terhenti dan lampu padam. Bateri telefon anda pula "mati".',
+        inputs: [
+            { id: 'cw_permulaan', label: '1. Permulaan', placeholder: 'Gambarkan suasana janggal di dalam lif sebelum lampu padam...' },
+            { id: 'cw_perkembangan', label: '2. Perkembangan', placeholder: 'Apa reaksi awal anda dan guru itu? Siapa yang mula panik?' },
+            { id: 'cw_konflik', label: '3. Konflik', placeholder: 'Apakah masalah yang timbul? (Cth: Panas, sesak nafas, atau mula bertengkar?)' },
+            { id: 'cw_kemuncak', label: '4. Klimaks', placeholder: 'Detik paling cemas! Apa yang berlaku yang mengubah keadaan?' },
+            { id: 'cw_peleraian', label: '5. Peleraian', placeholder: 'Bagaimana anda keluar? Adakah hubungan dengan guru itu berubah?' }
+        ]
+      },
+      // 6: Summary
+      {
+        type: 'summary',
+        title: 'Rumusan & Hantar'
+      }
+    ];
+
+    const vocabData = {
+      istilah: [['Plot','Jalan cerita'], ['Konflik','Masalah watak'], ['Klimaks','Puncak ketegangan']],
+      kata_kunci: ['Menganalisis', 'Menghuraikan', 'Sebab & Akibat', 'Dilema', 'Integriti']
+    };
+
+    /* --- CORE FUNCTIONS --- */
+    
+    function init() {
+        renderSlide();
+        renderVocab('istilah');
+        if(state.name) document.getElementById('saveStatus').classList.remove('hidden');
+    }
+
+    function saveProgress() {
+        localStorage.setItem('plot_lesson_data', JSON.stringify(state));
+        const status = document.getElementById('saveStatus');
+        status.classList.remove('hidden');
+        status.innerHTML = '<i class="fas fa-sync fa-spin"></i> Menyimpan...';
+        setTimeout(() => status.innerHTML = '<i class="fas fa-check-circle"></i> Disimpan', 800);
+    }
+
+    function resetData() {
+        if(confirm('Adakah anda pasti? Semua jawapan akan dipadam.')) {
+            localStorage.removeItem('plot_lesson_data');
+            location.reload();
+        }
+    }
+
+    function changeSlide(dir) {
+        const newIdx = state.slideIdx + dir;
+        if(newIdx >= 0 && newIdx < slides.length) {
+            state.slideIdx = newIdx;
+            saveProgress();
+            renderSlide();
+            document.getElementById('mainScroll').scrollTop = 0;
+        }
+    }
+
+    /* --- KEYBOARD NAVIGATION --- */
+    window.addEventListener('keydown', (e) => {
+      if(['INPUT', 'TEXTAREA'].includes(document.activeElement.tagName)) return;
+
+      if(e.key === 'ArrowLeft') {
+        changeSlide(-1);
+      } else if(e.key === 'ArrowRight') {
+        changeSlide(1);
+      } else if(e.key.toLowerCase() === 'f') {
+        toggleFullScreen();
+      }
+    });
+
+    function toggleFullScreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(err => {
+          console.log(`Error attempting to enable full-screen mode: ${err.message}`);
+        });
+      } else {
+        if (document.exitFullscreen) {
+          document.exitFullscreen();
+        }
+      }
+    }
+
+    /* --- AI GENERATION FUNCTIONS (GEMINI) --- */
+    async function askGemini(label, inputId) {
+        const btn = document.getElementById(`btn-ai-${inputId}`);
+        const textArea = document.querySelector(`textarea[oninput*="${inputId}"]`);
+        
+        if (!btn || !textArea) return;
+        
+        // UI Loading State
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> <span class="thinking-dots">Fikir</span>';
+        btn.disabled = true;
+        
+        const prompt = `
+            Kamu adalah pembantu penulisan kreatif untuk pelajar sekolah. 
+            Tajuk cerita: "Terperangkap dalam lif bersama guru disiplin". 
+            Tugasan: Berikan satu idea atau ayat contoh yang menarik, dramatik, atau kelakar untuk bahagian "${label}".
+            Syarat: Jawab dalam Bahasa Melayu. Pastikan ayat sesuai untuk pelajar tingkatan 4. Jangan terlalu panjang (maksimum 2 ayat).
+        `;
+        
+        try {
+            const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-09-2025:generateContent?key=${apiKey}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+            });
+            
+            const data = await response.json();
+            const aiText = data.candidates?.[0]?.content?.parts?.[0]?.text || "Maaf, AI tidak dapat menjana idea sekarang.";
+            
+            // Append or Replace text
+            if (textArea.value.trim() === "") {
+                textArea.value = aiText.trim();
+            } else {
+                textArea.value += "\n\n" + aiText.trim();
+            }
+            
+            // Trigger save
+            saveAnswer(inputId, textArea.value);
+            
+        } catch (error) {
+            console.error("Gemini Error:", error);
+            alert("Gagal menghubungi AI. Sila cuba lagi.");
+        } finally {
+            btn.innerHTML = originalText;
+            btn.disabled = false;
+        }
+    }
+
+    /* --- RENDERERS --- */
+
+    function renderSlide() {
+        const s = slides[state.slideIdx];
+        const stage = document.getElementById('stage');
+        const prevBtn = document.getElementById('prevBtn');
+        const nextBtn = document.getElementById('nextBtn');
+        const dots = document.getElementById('dots');
+
+        prevBtn.disabled = state.slideIdx === 0;
+        nextBtn.innerText = state.slideIdx === slides.length - 1 ? 'Tamat' : 'Seterusnya →';
+        dots.innerHTML = slides.map((_, i) => 
+            `<div class="w-2.5 h-2.5 rounded-full ${i === state.slideIdx ? 'bg-blue-600' : 'bg-gray-300'}"></div>`
+        ).join('');
+
+        let html = '';
+
+        if(s.type === 'title') {
+            let mediaContent = '';
+            if(s.doNow.youtubeId) {
+                mediaContent = `
+                <div class="aspect-video w-full bg-black rounded-xl overflow-hidden shadow-md relative border border-indigo-200">
+                    <iframe class="w-full h-full" src="https://www.youtube.com/embed/${s.doNow.youtubeId}" title="Do Now Video" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe>
+                </div>`;
+            } else if(s.doNow.imageSrc) {
+                mediaContent = `
+                <div class="w-full bg-white rounded-xl border border-indigo-200 overflow-hidden flex items-center justify-center min-h-[200px]">
+                     <img src="${s.doNow.imageSrc}" 
+                         alt="Do Now Image" 
+                         class="w-full h-auto object-contain max-h-[300px]"
+                         onerror="this.onerror=null; this.src='https://placehold.co/600x300?text=Thanos_really_snapped_his_fing.png';">
+                </div>`;
+            }
+
+            html = `
+            <div class="text-center py-6 animate-fade-in max-w-3xl mx-auto">
+                <div class="lesson-badge mx-auto mb-4 w-20 h-20 text-3xl">🏔️</div>
+                <h1 class="title text-slate-800 mb-2 text-4xl">${s.title}</h1>
+                <p class="text-lg text-slate-500 mb-6">${s.subtitle}</p>
+                <div class="mb-6">
+                    <label class="block text-xs font-bold text-gray-500 uppercase mb-1 text-left">Nama Murid:</label>
+                    <input type="text" class="w-full p-3 border rounded-xl bg-gray-50 focus:bg-white focus:border-blue-500 outline-none" 
+                        placeholder="Taip nama penuh..." value="${state.name}" oninput="state.name=this.value; saveProgress()">
+                </div>
+                <div class="bg-indigo-50 border-2 border-indigo-100 rounded-2xl p-6 text-left shadow-sm relative overflow-hidden">
+                    <div class="absolute top-0 right-0 bg-indigo-200 text-indigo-800 text-xs font-bold px-3 py-1 rounded-bl-xl">AKTIVITI WAJIB</div>
+                    <h3 class="font-bold text-indigo-900 mb-2 flex items-center gap-2">${s.doNow.title}</h3>
+                    <p class="text-indigo-800 text-sm mb-3 leading-relaxed">${s.doNow.prompt}</p>
+                    ${mediaContent}
+                </div>
+            </div>`;
+        }
+        else if(s.type === 'content_quiz') {
+            html = `
+            <div class="max-w-4xl mx-auto">
+                <h2 class="title mb-6">${s.title}</h2>
+                <div class="bg-blue-50 border-l-4 border-blue-500 p-6 rounded-r-xl mb-8">
+                    <p class="text-lg leading-relaxed text-blue-900">${s.content}</p>
+                </div>
+                <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
+                    <div class="flex items-center gap-3 mb-4">
+                        <span class="bg-yellow-100 text-yellow-700 px-3 py-1 rounded-full text-xs font-bold uppercase">Kuiz Pantas</span>
+                        <h3 class="font-bold text-lg">🤔 Uji Minda</h3>
+                    </div>
+                    <p class="mb-4 text-gray-700 font-medium">${s.quiz.q}</p>
+                    <div class="space-y-2">
+                        ${s.quiz.options.map((opt, i) => `<button onclick="checkQuiz(this, ${i}, ${s.quiz.ans})" class="quiz-opt text-left w-full">${String.fromCharCode(65+i)}. ${opt}</button>`).join('')}
+                    </div>
+                    <p id="quizFeedback" class="mt-3 text-sm font-bold hidden"></p>
+                </div>
+            </div>`;
+        }
+        else if(s.type === 'drag_drop') {
+            const shuffledItems = [...s.items].sort(() => Math.random() - 0.5);
+            html = `
+            <div class="text-center max-w-5xl mx-auto">
+                <h2 class="title mb-2">${s.title}</h2>
+                <p class="text-gray-500 mb-6">${s.desc}</p>
+                <div class="flex flex-wrap justify-center gap-3 mb-8 min-h-[60px]" id="dragSource">
+                    ${shuffledItems.map(item => `<div draggable="true" ondragstart="drag(event)" id="${item.id}" class="draggable" data-target="${item.target}">${item.label}</div>`).join('')}
+                </div>
+                <div class="grid grid-cols-2 md:grid-cols-5 gap-3 items-end h-64 pb-4 relative">
+                    <svg class="absolute bottom-0 left-0 w-full h-full -z-10 opacity-20" preserveAspectRatio="none"><polyline points="0,256 500,0 1000,256" fill="none" stroke="black" stroke-width="2"/></svg>
+                    ${[1,2,3,4,5].map((num, i) => `<div class="flex flex-col gap-2 h-full justify-end"><div class="text-xs font-bold text-gray-400 uppercase tracking-widest">${i===0?'Mula': i===2?'': i===4?'Tamat': ''}</div><div class="drop-zone" ondrop="drop(event)" ondragover="allowDrop(event)" data-zone="${num}"><span class="text-gray-300 text-2xl font-bold">${num}</span></div></div>`).join('')}
+                </div>
+            </div>`;
+        }
+        else if(s.type === 'video') {
+            let playerHtml = '';
+            if (s.videoId) {
+                playerHtml = `<iframe class="w-full h-full" src="https://www.youtube.com/embed/${s.videoId}?rel=0&modestbranding=1" title="Video Player" frameborder="0" allowfullscreen></iframe>`;
+            } else {
+                playerHtml = `<video class="w-full h-full object-contain bg-black" controls><source src="${s.videoSrc}" type="video/mp4">Maaf, pelayar anda tidak menyokong video ini.</video>`;
+            }
+            html = `
+            <div class="text-center max-w-4xl mx-auto">
+                <h2 class="title mb-6">${s.title}</h2>
+                <div class="aspect-video bg-black rounded-2xl mb-6 overflow-hidden shadow-xl border-4 border-gray-800 relative">${playerHtml}</div>
+                <div class="bg-orange-50 p-4 rounded-xl text-left border border-orange-100 flex gap-4"><span class="text-2xl">👀</span><div><div class="font-bold text-orange-800 text-sm uppercase mb-1">Arahan:</div><p class="text-orange-900 font-medium">${s.desc}</p></div></div>
+            </div>`;
+        }
+        else if(s.type === 'case_study') {
+            html = `
+            <div class="max-w-5xl mx-auto h-full flex flex-col">
+                <div class="mb-6 text-center">
+                    <h2 class="title mb-2">${s.title}</h2>
+                    <p class="text-gray-500">Analisis struktur plot berdasarkan iklan tersebut.</p>
+                </div>
+                <div class="bg-white border border-gray-200 rounded-xl shadow-sm overflow-hidden flex flex-col flex-1">
+                    <div class="bg-indigo-50 p-4 border-b border-indigo-100 font-bold text-indigo-800 flex justify-between">
+                        <span>Jalan Cerita</span>
+                        <span>📝 5 Fasa Plot</span>
+                    </div>
+                    <div class="p-6 overflow-y-auto custom-scroll space-y-6">
+                        ${s.points.map((pt, i) => `
+                            <div class="flex gap-4">
+                                <div class="flex-none w-12 h-12 rounded-full flex items-center justify-center font-bold text-white ${i===0?'bg-green-500':i===1?'bg-blue-500':i===2?'bg-red-500':i===3?'bg-purple-500':'bg-orange-500'}">
+                                    ${i+1}
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-gray-800 text-lg mb-1">${pt.title}</h4>
+                                    <p class="text-gray-600 text-base leading-relaxed">${pt.text}</p>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            </div>`;
+        }
+        else if(s.type === 'creative_writing') {
+            html = `
+            <div class="max-w-4xl mx-auto h-full flex flex-col gap-8 pb-12">
+                <div class="w-full flex flex-col gap-4">
+                    <div class="text-center">
+                        <h2 class="title mb-2 text-3xl">${s.title}</h2>
+                    </div>
+                    <div class="bg-purple-600 text-white p-6 rounded-2xl shadow-lg relative overflow-hidden">
+                        <div class="absolute top-0 right-0 opacity-10 transform translate-x-4 -translate-y-4">
+                            <i class="fas fa-elevator text-9xl"></i>
+                        </div>
+                        <h3 class="font-bold text-xl mb-3 border-b border-purple-400 pb-2">
+                            <i class="fas fa-bolt mr-2"></i>${s.scenarioTitle}
+                        </h3>
+                        <p class="text-purple-100 leading-relaxed text-lg">
+                            ${s.scenarioDesc}
+                        </p>
+                    </div>
+                    <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded-r-xl text-sm text-yellow-800">
+                        <strong>Misi:</strong> Lengkapkan 5 kotak di bawah. Guna butang <strong>✨ Idea AI</strong> jika buntu!
+                    </div>
+                </div>
+
+                <div class="w-full bg-white border border-gray-200 rounded-2xl p-6 shadow-sm">
+                    <div class="space-y-8">
+                        ${s.inputs.map((inp, i) => `
+                            <div class="relative group">
+                                <div class="flex justify-between items-center mb-3">
+                                    <label class="block text-base font-bold text-gray-700 uppercase flex items-center gap-3">
+                                        <span class="bg-purple-100 text-purple-700 w-8 h-8 rounded-full flex items-center justify-center text-sm font-extrabold border border-purple-200">${i+1}</span>
+                                        ${inp.label}
+                                    </label>
+                                    <button id="btn-ai-${inp.id}" onclick="askGemini('${inp.label}', '${inp.id}')" 
+                                        class="btn-ai px-3 py-1 rounded-lg text-xs font-bold shadow-sm flex items-center gap-2 transition-all">
+                                        <span>✨ Idea AI</span>
+                                    </button>
+                                </div>
+                                <textarea 
+                                    class="answer w-full bg-gray-50 focus:bg-white border border-gray-300 focus:border-purple-500 rounded-xl p-4 text-base transition-all shadow-sm min-h-[120px] leading-relaxed" 
+                                    placeholder="${inp.placeholder}"
+                                    oninput="saveAnswer('${inp.id}', this.value)">${state.answers[inp.id] || ''}</textarea>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            </div>`;
+        }
+        else if(s.type === 'summary') {
+            html = `
+            <div class="max-w-2xl mx-auto text-center py-8">
+                <div class="text-6xl mb-6">🎉</div>
+                <h2 class="title mb-4">Syabas, ${state.name || 'Murid'}!</h2>
+                <div class="bg-gray-800 text-gray-200 p-6 rounded-xl text-left font-mono text-sm mb-8 overflow-x-auto shadow-lg">
+                    <div class="text-gray-500 mb-4 border-b border-gray-700 pb-2">// Log Jawapan</div>
+                    ${Object.entries(state.answers).map(([k,v]) => `<div class="mb-2"><span class="text-blue-400">${k}:</span> <span class="text-gray-300">"${v}"</span></div>`).join('') || '<span class="text-gray-500 italic">Tiada data...</span>'}
+                </div>
+                <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                    <button class="btn btn-primary" onclick="window.print()"><i class="fas fa-print mr-2"></i> Cetak PDF</button>
+                    <button class="btn btn-danger" onclick="resetData()"><i class="fas fa-trash-alt mr-2"></i> Padam Semua Data</button>
+                </div>
+            </div>`;
+        }
+
+        stage.innerHTML = html;
+        stage.style.opacity = 0;
+        setTimeout(() => stage.style.opacity = 1, 50);
+    }
+
+    function checkQuiz(btn, selectedIdx, correctIdx) {
+        const feedback = document.getElementById('quizFeedback');
+        const allBtns = btn.parentElement.querySelectorAll('button');
+        allBtns.forEach(b => b.disabled = true);
+        if(selectedIdx === correctIdx) {
+            btn.classList.add('correct');
+            feedback.textContent = "✅ Tepat sekali!";
+            feedback.classList.remove('hidden', 'text-red-600');
+            feedback.classList.add('text-green-600');
+        } else {
+            btn.classList.add('wrong');
+            feedback.textContent = "❌ Kurang tepat.";
+            feedback.classList.remove('hidden', 'text-green-600');
+            feedback.classList.add('text-red-600');
+        }
+    }
+
+    function playAudio() {
+        const storyEl = document.getElementById('storyText');
+        if (!storyEl) return;
+        const text = storyEl.innerText;
+        if('speechSynthesis' in window) {
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'ms-MY'; 
+            utterance.rate = 0.9;
+            speechSynthesis.cancel();
+            speechSynthesis.speak(utterance);
+        } else { alert('Pelayar tidak menyokong audio.'); }
+    }
+
+    function allowDrop(ev) { ev.preventDefault(); ev.currentTarget.classList.add('drag-over'); }
+    function drag(ev) { ev.dataTransfer.setData("text", ev.target.id); }
+    
+    function drop(ev) {
+        ev.preventDefault();
+        const zone = ev.currentTarget;
+        zone.classList.remove('drag-over');
+        const data = ev.dataTransfer.getData("text");
+        const draggedElement = document.getElementById(data);
+        if(!draggedElement) return;
+        const correctTarget = draggedElement.getAttribute('data-target');
+        const zoneId = zone.getAttribute('data-zone');
+
+        if(correctTarget === zoneId) {
+            zone.innerHTML = ''; 
+            zone.appendChild(draggedElement);
+            draggedElement.classList.add('matched');
+            draggedElement.draggable = false;
+            zone.classList.add('correct');
+            zone.style.transform = "scale(1.1)";
+            setTimeout(() => zone.style.transform = "scale(1)", 200);
+        } else {
+            zone.style.backgroundColor = '#fee2e2';
+            setTimeout(() => zone.style.backgroundColor = '', 300);
+        }
+    }
+
+    function toggleVocab() { document.getElementById('vocabPanel').classList.toggle('show'); }
+    
+    function renderVocab(type) {
+        const list = document.getElementById('vocabList');
+        if(type === 'istilah') {
+            list.innerHTML = vocabData.istilah.map(([k,v]) => 
+                `<div class="bg-gray-50 p-2 rounded border mb-2 cursor-pointer hover:bg-orange-50" onclick="insertVocab('${k}')"><strong>${k}</strong>: ${v}</div>`
+            ).join('');
+        } else {
+            list.innerHTML = vocabData.kata_kunci.map(k => 
+                `<div class="bg-gray-50 p-2 rounded border mb-2 cursor-pointer hover:bg-orange-50" onclick="insertVocab('${k}')">${k}</div>`
+            ).join('');
+        }
+    }
+
+    function insertVocab(text) {
+        const active = document.querySelector('textarea:focus') || document.querySelector('textarea');
+        if(active) {
+            active.value += text + ' ';
+            saveAnswer(active.id, active.value);
+            active.focus();
+        }
+    }
+
+    function saveAnswer(key, val) {
+        state.answers[key] = val;
+        saveProgress();
+    }
+
+    init();
+  </script>
+</body>
+</html>
